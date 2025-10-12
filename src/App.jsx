@@ -17,8 +17,8 @@ export default function App() {
       <Pricing />
       <Testimonials />
       <FAQ />
-      <Footer />
       <CTA />
+      <Footer />
     </>
   );
 }
