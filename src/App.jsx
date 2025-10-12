@@ -1,6 +1,7 @@
 import Banner from "./components/Banner";
 import FAQ from "./components/FAQ";
 import Features from "./components/Features";
+import Footer from "./components/Footer";
 import HowItWorks from "./components/HowItWorks";
 import Navigation from "./components/Navigation";
 import Pricing from "./components/Pricing";
@@ -15,6 +16,7 @@ export default function App() {
       <Pricing />
       <Testimonials />
       <FAQ />
+      <Footer />
     </>
   );
 }
