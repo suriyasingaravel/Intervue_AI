@@ -1,4 +1,5 @@
 import Banner from "./components/Banner";
+import CTA from "./components/CTA";
 import FAQ from "./components/FAQ";
 import Features from "./components/Features";
 import Footer from "./components/Footer";
@@ -17,6 +18,7 @@ export default function App() {
       <Testimonials />
       <FAQ />
       <Footer />
+      <CTA />
     </>
   );
 }
