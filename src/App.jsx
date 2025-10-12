@@ -3,6 +3,7 @@ import Features from "./components/Features";
 import HowItWorks from "./components/HowItWorks";
 import Navigation from "./components/Navigation";
 import Pricing from "./components/Pricing";
+import Testimonials from "./components/Testimonials";
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
       <Features />
       <HowItWorks />
       <Pricing />
+      <Testimonials />
     </>
   );
 }
