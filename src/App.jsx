@@ -1,5 +1,6 @@
 import Banner from "./components/Banner";
 import Features from "./components/Features";
+import HowItWorks from "./components/HowItWorks";
 import Navigation from "./components/Navigation";
 
 export default function App() {
@@ -7,6 +8,7 @@ export default function App() {
     <>
       <Banner />
       <Features />
+      <HowItWorks />
     </>
   );
 }
