@@ -7,18 +7,8 @@ import HowItWorks from "./components/HowItWorks";
 import Navigation from "./components/Navigation";
 import Pricing from "./components/Pricing";
 import Testimonials from "./components/Testimonials";
+import AllRoutes from "./Routers/AllRoutes";
 
 export default function App() {
-  return (
-    <>
-      <Banner />
-      <Features />
-      <HowItWorks />
-      <Pricing />
-      <Testimonials />
-      <FAQ />
-      <CTA />
-      <Footer />
-    </>
-  );
+  return <AllRoutes />;
 }
