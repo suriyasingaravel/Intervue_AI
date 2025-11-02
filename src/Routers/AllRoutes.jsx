@@ -7,6 +7,7 @@ import Singup from "../pages/Singup";
 import Login from "../pages/Login";
 import JobSelection from "../pages/JobSelection";
 import SkillSelection from "../pages/SkillSelection";
+import CameraTest from "../pages/CameraTest";
 
 const AllRoutes = () => {
   return (
@@ -18,6 +19,7 @@ const AllRoutes = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/job-selection" element={<JobSelection />} />
       <Route path="/skill-selection" element={<SkillSelection />} />
+      <Route path="/interview-session" element={<CameraTest />} />
     </Routes>
   );
 };

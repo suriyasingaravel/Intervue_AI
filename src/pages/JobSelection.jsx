@@ -8,6 +8,7 @@ import {
   Briefcase,
   Clock,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const JobSelection = () => {
   const experienceOptions = [
@@ -38,6 +39,8 @@ const JobSelection = () => {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+
+  const navigate = useNavigate();
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -71,15 +74,14 @@ const JobSelection = () => {
 
       const sessionresponse = await res.json();
       console.log(sessionresponse);
-      // navigate("/inrerview-session"),
-      //   {
-      //     state: {
-      //       type: "job",
-      //       sessionData: sessionresponse,
-      //       job_role: formData.job_role,
-      //       experience: formData.experience,
-      //     },
-      //   };
+      navigate("/interview-session", {
+        state: {
+          type: "job",
+          sessionData: sessionresponse,
+          job_role: formData.role,
+          experience: formData.experience,
+        },
+      });
     } catch (error) {
       console.error("Error starting the job interview : ", error);
       alert("Failed to start Interview: Please try again later");
