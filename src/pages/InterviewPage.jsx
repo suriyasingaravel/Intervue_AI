@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const InterviewPage = () => {
   const location = useLocation();
   console.log(location);
   const [sessionData, setSessionData] = useState(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [currentAnswer, setCurrentAnswer] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const sessionInfo = location.state?.sessionData;
@@ -15,12 +18,58 @@ const InterviewPage = () => {
   }, [location.state]);
   console.log(sessionData, "sessionData");
 
-  const handleNextQuestion = () => {
-    if (
-      sessionData &&
-      currentQuestionIndex < sessionData.questions.length - 1
-    ) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
+  const submitAnswer = async () => {
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch(
+        `http://localhost:8000/sessions/${sessionData.session_id}/answers`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            answer: currentAnswer,
+          }),
+        }
+      );
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const result = await response.json();
+      if (
+        result.next_question_idx !== null &&
+        result.next_question_idx !== undefined
+      ) {
+        return { success: true, nextQuestionIdx: result.next_question_idx };
+      } else {
+        // No more questions - interview complete
+        return { success: true, nextQuestionIdx: null };
+      }
+    } catch (error) {
+      console.error("Error submitting answer:", error);
+      alert("Failed to submit answer. Please try again.");
+      return { success: false };
+    }
+  };
+  const handleNextQuestion = async () => {
+    const result = await submitAnswer();
+
+    if (result.success) {
+      setCurrentAnswer("");
+      if (
+        sessionData &&
+        currentQuestionIndex < sessionData.questions.length - 1
+      ) {
+        setCurrentQuestionIndex(currentQuestionIndex + 1);
+      } else {
+        navigate("/final-report", {
+          state: {
+            sessionId: sessionData.session_id,
+          },
+        });
+      }
     }
   };
   return (
@@ -54,6 +103,8 @@ const InterviewPage = () => {
                 Your Answer:
               </label>
               <textarea
+                onChange={(e) => setCurrentAnswer(e.target.value)}
+                value={currentAnswer}
                 className="w-full h-40 px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all duration-200 resize-none"
                 placeholder="Type your answer here... Be specific and provide examples where possible."
               />
@@ -63,12 +114,20 @@ const InterviewPage = () => {
             <div className="flex justify-end pt-4">
               <button
                 onClick={handleNextQuestion}
-                disabled={
-                  currentQuestionIndex === sessionData.questions.length - 1
-                }
-                className="px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold transition-all duration-200 hover:shadow-lg transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                disabled={isSubmitting || !currentAnswer.trim()}
+                className="px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold transition-all duration-200 hover:shadow-lg transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center gap-2"
               >
-                Next
+                {isSubmitting ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <span>Submitting...</span>
+                  </>
+                ) : currentQuestionIndex ===
+                  sessionData.questions.length - 1 ? (
+                  "Submit & Finish"
+                ) : (
+                  "Submit & Next"
+                )}
               </button>
             </div>
           </div>
