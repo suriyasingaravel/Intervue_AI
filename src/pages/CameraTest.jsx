@@ -1,11 +1,159 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import Webcam from "react-webcam";
 
 const CameraTest = () => {
   const location = useLocation();
   console.log(location);
+
   const [isCameraTesting, setIsCameraTesting] = useState(false);
+  const [isMicTesting, setIsMicTesting] = useState(false);
+  const [audioLevel, setAudioLevel] = useState(0);
+
+  // Refs for microphone / Web Audio API
+  const audioContextRef = useRef(null);
+  const analyserRef = useRef(null);
+  const dataArrayRef = useRef(null);
+  const mediaStreamRef = useRef(null);
+  const animationFrameRef = useRef(null);
+
+  // Microphone setup and cleanup
+  useEffect(() => {
+    if (!isMicTesting) {
+      // Cleanup when mic test stops
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+      }
+
+      if (audioContextRef.current) {
+        audioContextRef.current.close();
+        audioContextRef.current = null;
+      }
+
+      analyserRef.current = null;
+      dataArrayRef.current = null;
+      setAudioLevel(0);
+
+      return;
+    }
+
+    // If starting mic test
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      console.error("Microphone not supported on this browser/device.");
+      alert(
+        "Microphone is not available on this device or browser. Please try a different browser or device."
+      );
+      setIsMicTesting(false);
+      return;
+    }
+
+    let isCancelled = false;
+
+    const startMic = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+        });
+
+        if (isCancelled) {
+          // If component unmounted or mic turned off before permission resolved
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
+        mediaStreamRef.current = stream;
+
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioContext = new AudioContext();
+        audioContextRef.current = audioContext;
+
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        analyserRef.current = analyser;
+
+        const bufferLength = analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        dataArrayRef.current = dataArray;
+
+        source.connect(analyser);
+
+        const updateLevel = () => {
+          if (!analyserRef.current || !dataArrayRef.current) return;
+
+          analyserRef.current.getByteTimeDomainData(dataArrayRef.current);
+
+          // Calculate RMS (root mean square) for volume approximation
+          let sum = 0;
+          for (let i = 0; i < bufferLength; i++) {
+            const v = dataArrayRef.current[i] - 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / bufferLength);
+
+          // Normalize RMS to 0–100 range (tweak multiplier for sensitivity)
+          const level = Math.min(100, Math.max(0, (rms / 128) * 200));
+          setAudioLevel(level);
+
+          animationFrameRef.current = requestAnimationFrame(updateLevel);
+        };
+
+        updateLevel();
+      } catch (error) {
+        console.error("Microphone error:", error);
+
+        alert("Microphone access denied. Please allow microphone permission.");
+
+        // Stop mic and reset state on error
+        if (mediaStreamRef.current) {
+          mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+          mediaStreamRef.current = null;
+        }
+
+        if (audioContextRef.current) {
+          audioContextRef.current.close();
+          audioContextRef.current = null;
+        }
+
+        analyserRef.current = null;
+        dataArrayRef.current = null;
+        setAudioLevel(0);
+        setIsMicTesting(false);
+      }
+    };
+
+    startMic();
+
+    // Cleanup on unmount or when isMicTesting changes
+    return () => {
+      isCancelled = true;
+
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+      }
+
+      if (audioContextRef.current) {
+        audioContextRef.current.close();
+        audioContextRef.current = null;
+      }
+
+      analyserRef.current = null;
+      dataArrayRef.current = null;
+      setAudioLevel(0);
+    };
+  }, [isMicTesting]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-100 flex flex-col justify-center items-center py-12 px-4">
@@ -14,6 +162,7 @@ const CameraTest = () => {
       <div className="absolute top-20 right-1/4 w-16 h-16 bg-blue-300/40 rounded-full"></div>
       <div className="absolute bottom-20 right-20 w-20 h-20 bg-purple-200/30 rounded-full"></div>
       <div className="absolute bottom-40 left-1/4 w-24 h-24 bg-green-200/30 rounded-full"></div>
+
       <div className="max-w-5xl w-full">
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm">
@@ -23,6 +172,7 @@ const CameraTest = () => {
             </span>
           </div>
         </div>
+
         {/* Main Title */}
         <div>
           <h1 className="text-4xl md:text-5xl font-bold text-center mb-16">
@@ -31,12 +181,14 @@ const CameraTest = () => {
               Begin Your Interview?
             </span>
           </h1>
+
           <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/40 mb-8">
             <h2 className="text-3xl font-bold text-center mb-8">
               <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
                 Test Your Devices
               </span>
             </h2>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Camera Test */}
               <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-lg">
@@ -72,6 +224,7 @@ const CameraTest = () => {
                         </div>
                       )}
                     </div>
+
                     {isCameraTesting ? (
                       <button
                         onClick={() => setIsCameraTesting(false)}
@@ -92,7 +245,8 @@ const CameraTest = () => {
                   </div>
                 </div>
               </div>
-              {/* Microphone test */}
+
+              {/* Microphone Test */}
               <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-lg">
                 <div className="text-center">
                   <div className="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -103,31 +257,55 @@ const CameraTest = () => {
                   </h3>
 
                   <div className="space-y-4">
-                    <div className="w-full h-48 bg-gray-100 rounded-xl flex items-center justify-center border-2 border-dashed border-gray-300">
-                      <div className="text-center">
-                        <div className="text-4xl text-gray-400 mb-2">🎤</div>
-                        <p className="text-gray-500 font-medium">
-                          Audio Level Monitor
-                        </p>
+                    {/* Dark background visualization area */}
+                    <div className="w-full h-48 bg-black rounded-xl flex flex-col items-center justify-center border-2 border-dashed border-gray-700 relative overflow-hidden">
+                      <p className="text-gray-200 font-medium mb-4">
+                        Audio Level Monitor
+                      </p>
+
+                      {/* Volume bar */}
+                      <div className="w-3/4 h-4 bg-gray-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-4 bg-green-500 rounded-full transition-all"
+                          style={{ width: `${Math.min(audioLevel, 100)}%` }}
+                        ></div>
                       </div>
+
+                      <p className="mt-4 text-xs text-gray-400">
+                        {isMicTesting
+                          ? "Speak into your microphone…"
+                          : "Click “Test My Microphone” to begin."}
+                      </p>
                     </div>
-                    <button
-                      disabled
-                      className="bg-gray-400 text-white px-6 py-3 rounded-xl font-semibold cursor-not-allowed flex items-center gap-2 mx-auto opacity-60"
-                    >
-                      <span className="text-xl">🎤</span>
-                      Test My Microphone
-                    </button>
+
+                    {isMicTesting ? (
+                      <button
+                        onClick={() => setIsMicTesting(false)}
+                        className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 hover:shadow-lg flex items-center gap-2 mx-auto"
+                      >
+                        <span className="text-xl">⏹️</span>
+                        Stop Microphone
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setIsMicTesting(true)}
+                        className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 hover:shadow-lg flex items-center gap-2 mx-auto"
+                      >
+                        <span className="text-xl">🎤</span>
+                        Test My Microphone
+                      </button>
+                    )}
                   </div>
                 </div>
-              </div>{" "}
+              </div>
             </div>
           </div>
-        </div>
-        <div className="text-center">
-          <button className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white px-12 py-4 rounded-2xl font-bold text-xl transition-all duration-300 hover:shadow-2xl transform hover:scale-105">
-            I'm Ready to Start
-          </button>
+
+          <div className="text-center">
+            <button className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white px-12 py-4 rounded-2xl font-bold text-xl transition-all duration-300 hover:shadow-2xl transform hover:scale-105">
+              I'm Ready to Start
+            </button>
+          </div>
         </div>
       </div>
     </div>
