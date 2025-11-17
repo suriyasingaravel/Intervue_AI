@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Webcam from "react-webcam";
 
 const CameraTest = () => {
   const location = useLocation();
   console.log(location);
+  const navigate = useNavigate();
 
   const [isCameraTesting, setIsCameraTesting] = useState(false);
   const [isMicTesting, setIsMicTesting] = useState(false);
@@ -155,6 +156,18 @@ const CameraTest = () => {
     };
   }, [isMicTesting]);
 
+  const handleStartInterview = () => {
+    const sessionData = location?.state?.sessionData;
+
+    if (sessionData) {
+      navigate("/questions-page", {
+        state: {
+          sessionData,
+        },
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-100 flex flex-col justify-center items-center py-12 px-4">
       <div className="absolute top-20 left-20 w-24 h-24 bg-yellow-200/30 rounded-full"></div>
@@ -302,7 +315,10 @@ const CameraTest = () => {
           </div>
 
           <div className="text-center">
-            <button className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white px-12 py-4 rounded-2xl font-bold text-xl transition-all duration-300 hover:shadow-2xl transform hover:scale-105">
+            <button
+              onClick={handleStartInterview}
+              className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white px-12 py-4 rounded-2xl font-bold text-xl transition-all duration-300 hover:shadow-2xl transform hover:scale-105"
+            >
               I'm Ready to Start
             </button>
           </div>
