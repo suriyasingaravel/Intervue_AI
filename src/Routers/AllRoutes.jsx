@@ -9,6 +9,7 @@ import JobSelection from "../pages/JobSelection";
 import SkillSelection from "../pages/SkillSelection";
 import CameraTest from "../pages/CameraTest";
 import InterviewPage from "../pages/InterviewPage";
+import FinalReport from "../pages/FinalReport";
 
 const AllRoutes = () => {
   return (
@@ -22,6 +23,7 @@ const AllRoutes = () => {
       <Route path="/skill-selection" element={<SkillSelection />} />
       <Route path="/interview-session" element={<CameraTest />} />
       <Route path="/questions-page" element={<InterviewPage />} />
+      <Route path="/final-report" element={<FinalReport />} />
     </Routes>
   );
 };
