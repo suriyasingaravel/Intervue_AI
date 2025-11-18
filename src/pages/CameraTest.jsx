@@ -4,12 +4,20 @@ import Webcam from "react-webcam";
 
 const CameraTest = () => {
   const location = useLocation();
-  console.log(location);
   const navigate = useNavigate();
+  console.log(location);
 
+  // Session data (job role, etc.) from previous page
+  const sessionData = location.state?.sessionData;
+
+  // Camera & Mic test states
   const [isCameraTesting, setIsCameraTesting] = useState(false);
   const [isMicTesting, setIsMicTesting] = useState(false);
   const [audioLevel, setAudioLevel] = useState(0);
+
+  // TTS / AI voice states
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [audioError, setAudioError] = useState(null);
 
   // Refs for microphone / Web Audio API
   const audioContextRef = useRef(null);
@@ -18,7 +26,85 @@ const CameraTest = () => {
   const mediaStreamRef = useRef(null);
   const animationFrameRef = useRef(null);
 
-  // Microphone setup and cleanup
+  // Ref for TTS audio element
+  const audioRef = useRef(null);
+
+  // ==========================
+  // 🔊 TTS / Welcome Message
+  // ==========================
+  useEffect(() => {
+    if (!sessionData) return;
+
+    const playWelcomeMessage = async () => {
+      const welcomeMessage = `Welcome to your AI interview for the position of ${
+        sessionData.job_role || "your selected role"
+      }. Before we begin, please test your camera and microphone to ensure everything is working properly. Once you're ready, click the I'm Ready to Start button to begin your interview. Good luck!`;
+
+      try {
+        setIsPlayingAudio(true);
+        setAudioError(null);
+
+        const response = await fetch("http://localhost:8000/tts", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            text: welcomeMessage,
+            voice: "alloy",
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Server error! Status: ${response.status}`);
+        }
+
+        const audioBlob = await response.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+
+        if (audioRef.current) {
+          audioRef.current.src = audioUrl;
+
+          try {
+            await audioRef.current.play();
+          } catch (playError) {
+            console.log("Autoplay was blocked by browser:", playError);
+            setIsPlayingAudio(false);
+          }
+
+          audioRef.current.onended = () => {
+            setIsPlayingAudio(false);
+            URL.revokeObjectURL(audioUrl);
+          };
+
+          audioRef.current.onerror = () => {
+            setIsPlayingAudio(false);
+            URL.revokeObjectURL(audioUrl);
+          };
+        }
+      } catch (error) {
+        console.error("Failed to load audio:", error);
+        setAudioError("Could not load audio. Please check your connection.");
+        setIsPlayingAudio(false);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      playWelcomeMessage();
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+    };
+  }, [sessionData]);
+
+  // ==========================
+  // 🎙 Microphone setup / cleanup
+  // ==========================
   useEffect(() => {
     if (!isMicTesting) {
       // Cleanup when mic test stops
@@ -63,7 +149,6 @@ const CameraTest = () => {
         });
 
         if (isCancelled) {
-          // If component unmounted or mic turned off before permission resolved
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
@@ -90,7 +175,6 @@ const CameraTest = () => {
 
           analyserRef.current.getByteTimeDomainData(dataArrayRef.current);
 
-          // Calculate RMS (root mean square) for volume approximation
           let sum = 0;
           for (let i = 0; i < bufferLength; i++) {
             const v = dataArrayRef.current[i] - 128;
@@ -98,7 +182,6 @@ const CameraTest = () => {
           }
           const rms = Math.sqrt(sum / bufferLength);
 
-          // Normalize RMS to 0–100 range (tweak multiplier for sensitivity)
           const level = Math.min(100, Math.max(0, (rms / 128) * 200));
           setAudioLevel(level);
 
@@ -111,7 +194,6 @@ const CameraTest = () => {
 
         alert("Microphone access denied. Please allow microphone permission.");
 
-        // Stop mic and reset state on error
         if (mediaStreamRef.current) {
           mediaStreamRef.current.getTracks().forEach((track) => track.stop());
           mediaStreamRef.current = null;
@@ -156,11 +238,20 @@ const CameraTest = () => {
     };
   }, [isMicTesting]);
 
+  // ==========================
+  // ▶️ Start Interview
+  // ==========================
   const handleStartInterview = () => {
-    const sessionData = location?.state?.sessionData;
-
     if (sessionData) {
-      navigate("/questions-page", {
+      // Stop the AI voice if it's still playing
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+
+      // Use the path you actually have in your router:
+      // if your route is "/questions-page", switch back to that.
+      navigate("/question-page", {
         state: {
           sessionData,
         },
@@ -169,7 +260,11 @@ const CameraTest = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-100 flex flex-col justify-center items-center py-12 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-100 flex flex-col justify-center items-center py-12 px-4 relative">
+      {/* Hidden audio player for TTS */}
+      <audio ref={audioRef} preload="auto" />
+
+      {/* Decorative circles */}
       <div className="absolute top-20 left-20 w-24 h-24 bg-yellow-200/30 rounded-full"></div>
       <div className="absolute top-40 right-32 w-32 h-32 bg-blue-200/30 rounded-full"></div>
       <div className="absolute top-20 right-1/4 w-16 h-16 bg-blue-300/40 rounded-full"></div>
@@ -314,7 +409,23 @@ const CameraTest = () => {
             </div>
           </div>
 
+          {/* Bottom section: AI audio status + Start button */}
           <div className="text-center">
+            {isPlayingAudio && (
+              <div className="mb-4 bg-green-50 border border-green-200 rounded-xl px-6 py-3 inline-flex items-center gap-3">
+                <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-green-700 font-semibold">
+                  🎧 Please listen to the AI instructions...
+                </span>
+              </div>
+            )}
+
+            {audioError && (
+              <div className="mb-4 bg-red-50 border border-red-200 rounded-xl px-6 py-3 inline-flex items-center gap-3">
+                <span className="text-red-700 font-semibold">{audioError}</span>
+              </div>
+            )}
+
             <button
               onClick={handleStartInterview}
               className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white px-12 py-4 rounded-2xl font-bold text-xl transition-all duration-300 hover:shadow-2xl transform hover:scale-105"
