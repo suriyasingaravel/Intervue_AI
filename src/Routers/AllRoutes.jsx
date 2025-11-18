@@ -22,7 +22,7 @@ const AllRoutes = () => {
       <Route path="/job-selection" element={<JobSelection />} />
       <Route path="/skill-selection" element={<SkillSelection />} />
       <Route path="/interview-session" element={<CameraTest />} />
-      <Route path="/questions-page" element={<InterviewPage />} />
+      <Route path="/question-page" element={<InterviewPage />} />
       <Route path="/final-report" element={<FinalReport />} />
     </Routes>
   );
