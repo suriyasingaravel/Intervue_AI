@@ -1,8 +1,10 @@
 import React from "react";
 import { Play, ArrowRight } from "lucide-react";
 import Navigation from "./Navigation";
+import { useNavigate } from "react-router-dom";
 
 const Banner = () => {
+  const navigate = useNavigate();
   return (
     <section
       id="home"
@@ -34,9 +36,7 @@ const Banner = () => {
             <div className="flex flex-col sm:flex-row gap-6 justify-center items-center mt-6">
               <button
                 onClick={() =>
-                  document
-                    .getElementById("features")
-                    ?.scrollIntoView({ behavior: "smooth" })
+                  navigate("/ai-interview")
                 }
                 className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-10 py-4 rounded-2xl font-semibold text-lg transition-all duration-300 hover:shadow-2xl transform hover:-translate-y-1 flex items-center gap-3 group"
               >

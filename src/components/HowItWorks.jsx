@@ -1,7 +1,10 @@
 import React from "react";
 import { UserPlus, Play, BarChart, RefreshCw, ArrowRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const HowItWorks = () => {
+
+  const navigate = useNavigate();
   const steps = [
     {
       icon: UserPlus,
@@ -110,15 +113,17 @@ const HowItWorks = () => {
           <div className="inline-flex flex-col sm:flex-row gap-4">
             <button
               onClick={() =>
-                document
-                  .getElementById("pricing")
-                  ?.scrollIntoView({ behavior: "smooth" })
+                navigate("/ai-interview")
               }
               className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-lg font-semibold text-lg transition-all duration-200 hover:shadow-xl transform hover:-translate-y-1"
             >
               Get Started
             </button>
-            <button className="border-2 border-gray-300 hover:border-blue-600 text-gray-700 hover:text-blue-600 px-8 py-4 rounded-lg font-semibold text-lg transition-all duration-200 hover:shadow-lg">
+            <button onClick={() => {
+              document
+                .getElementById("faq-section")
+                ?.scrollIntoView({ behavior: "smooth" })
+            }} className="border-2 border-gray-300 hover:border-blue-600 text-gray-700 hover:text-blue-600 px-8 py-4 rounded-lg font-semibold text-lg transition-all duration-200 hover:shadow-lg">
               Learn More
             </button>
           </div>

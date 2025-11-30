@@ -4,15 +4,18 @@ import {
   CheckCircle,
   TrendingUp,
   Award,
-  Star,
   ArrowRight,
   Home,
   RefreshCw,
-  Download,
-  Sparkles,
-  Target,
   Brain,
   User,
+  Briefcase,
+  Clock,
+  Target,
+  Shield,
+  AlertCircle,
+  Sparkles,
+  Zap
 } from "lucide-react";
 
 const FinalReport = () => {
@@ -21,10 +24,15 @@ const FinalReport = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [reportData, setReportData] = useState(null);
   const [candidateName, setCandidateName] = useState("");
+  const [parsedReport, setParsedReport] = useState({
+    strengths: [],
+    improvements: [],
+    summary: ""
+  });
+
   const sessionId = location.state?.sessionId;
 
   useEffect(() => {
-    // Get candidate name from localStorage
     const storedName = localStorage.getItem("candidateName") || "Candidate";
     setCandidateName(storedName);
 
@@ -37,7 +45,7 @@ const FinalReport = () => {
 
       try {
         const response = await fetch(
-          `http://localhost:8000/sessions/${sessionId}/report`,
+          `${import.meta.env.VITE_API_URL}/sessions/${sessionId}/report`,
           {
             method: "GET",
             headers: {
@@ -53,6 +61,7 @@ const FinalReport = () => {
         const data = await response.json();
         console.log("Final Report Data:", data);
         setReportData(data);
+        parseReportContent(data.final_report);
       } catch (error) {
         console.error("Error fetching final report:", error);
       } finally {
@@ -63,21 +72,71 @@ const FinalReport = () => {
     fetchFinalReport();
   }, [sessionId]);
 
+  const parseReportContent = (text) => {
+    if (!text) return;
+
+    // Simple heuristic parsing
+    const lines = text.split('\n');
+    let currentSection = 'summary';
+    const strengths = [];
+    const improvements = [];
+    let summary = [];
+
+    lines.forEach(line => {
+      const lowerLine = line.toLowerCase().trim();
+
+      // Detect section headers
+      if (lowerLine.includes('strength') || lowerLine.includes('pros') || (lowerLine.includes('good') && lowerLine.includes(':'))) {
+        currentSection = 'strengths';
+        return;
+      } else if (lowerLine.includes('weakness') || lowerLine.includes('cons') || lowerLine.includes('improvement') || (lowerLine.includes('bad') && lowerLine.includes(':'))) {
+        currentSection = 'improvements';
+        return;
+      } else if (lowerLine.includes('summary') || lowerLine.includes('conclusion')) {
+        currentSection = 'summary';
+        return;
+      }
+
+      if (line.trim().length > 0) {
+        // Remove bullet points if present
+        const cleanLine = line.replace(/^[-*•]\s*/, '').trim();
+
+        if (cleanLine) {
+          if (currentSection === 'strengths') strengths.push(cleanLine);
+          else if (currentSection === 'improvements') improvements.push(cleanLine);
+          else summary.push(cleanLine);
+        }
+      }
+    });
+
+    // Fallback: if parsing failed to find sections, put everything in summary
+    if (strengths.length === 0 && improvements.length === 0) {
+      setParsedReport({ strengths: [], improvements: [], summary: text });
+    } else {
+      setParsedReport({
+        strengths,
+        improvements,
+        summary: summary.join('\n')
+      });
+    }
+  };
+
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4">
-        <div className="text-center">
+      <div className="min-h-screen bg-[#0f172a] flex items-center justify-center py-12 px-4 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"></div>
+        <div className="text-center relative z-10">
           <div className="relative inline-block mb-8">
-            <div className="w-24 h-24 border-8 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+            <div className="w-24 h-24 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin"></div>
             <div className="absolute inset-0 flex items-center justify-center">
-              <Brain className="w-10 h-10 text-blue-600 animate-pulse" />
+              <Brain className="w-10 h-10 text-blue-400 animate-pulse" />
             </div>
           </div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">
-            Generating Your Report
+          <h2 className="text-3xl font-bold text-white mb-3 tracking-tight">
+            Analyzing Performance
           </h2>
-          <p className="text-gray-600">
-            Our AI is analyzing your performance...
+          <p className="text-blue-200/80 text-lg">
+            Generating your personalized interview insights...
           </p>
         </div>
       </div>
@@ -86,22 +145,24 @@ const FinalReport = () => {
 
   if (!reportData) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4">
-        <div className="max-w-md bg-white rounded-2xl shadow-xl p-8 text-center">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <span className="text-3xl">⚠️</span>
+      <div className="min-h-screen bg-[#0f172a] flex items-center justify-center py-12 px-4 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"></div>
+        <div className="max-w-md w-full bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700 p-8 text-center shadow-2xl relative z-10">
+          <div className="w-20 h-20 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6 ring-1 ring-red-500/20">
+            <AlertCircle className="w-10 h-10 text-red-400" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          <h2 className="text-2xl font-bold text-white mb-3">
             Report Not Found
           </h2>
-          <p className="text-gray-600 mb-6">
-            We couldn't load your interview report. Please try again.
+          <p className="text-slate-400 mb-8">
+            We couldn't retrieve your interview report. This might be due to a missing session ID.
           </p>
           <button
             onClick={() => navigate("/ai-interview")}
-            className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all duration-200"
+            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-4 rounded-xl font-semibold hover:shadow-lg hover:shadow-blue-500/25 transition-all duration-200 flex items-center justify-center gap-2 group"
           >
             Start New Interview
+            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
       </div>
@@ -109,188 +170,198 @@ const FinalReport = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-100 py-12 px-4 relative overflow-hidden">
-      {/* Background Decorations */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-gradient-to-r from-blue-200/20 to-purple-200/20 rounded-full blur-3xl animate-pulse"></div>
-        <div
-          className="absolute bottom-20 right-20 w-96 h-96 bg-gradient-to-r from-green-200/20 to-blue-200/20 rounded-full blur-3xl animate-pulse"
-          style={{ animationDelay: "1s" }}
-        ></div>
-        <div
-          className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-gradient-to-r from-purple-200/10 to-pink-200/10 rounded-full blur-2xl animate-pulse"
-          style={{ animationDelay: "2s" }}
-        ></div>
+    <div className="min-h-screen bg-[#0f172a] text-slate-200 font-sans selection:bg-blue-500/30 relative overflow-hidden">
+      {/* Background Effects */}
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-blue-500/20 rounded-full blur-[120px] mix-blend-screen animate-pulse"></div>
+        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-purple-500/20 rounded-full blur-[120px] mix-blend-screen animate-pulse" style={{ animationDelay: '2s' }}></div>
+        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"></div>
       </div>
 
-      <div className="max-w-6xl mx-auto relative z-10">
-        {/* Success Header */}
-        <div className="text-center mb-12">
-          <div className="relative inline-block mb-6">
-            <div className="absolute -inset-4 bg-gradient-to-r from-green-400 to-blue-500 rounded-full blur-2xl opacity-30 animate-pulse"></div>
-            <div className="relative bg-white rounded-full p-6 shadow-2xl">
-              <CheckCircle
-                className="w-20 h-20 text-green-500"
-                strokeWidth={2}
-              />
-            </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
+
+        {/* Header Section */}
+        <div className="text-center mb-16">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 font-medium text-sm mb-6">
+            <CheckCircle className="w-4 h-4" />
+            Interview Completed Successfully
           </div>
-          <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-4">
-            <span className="bg-gradient-to-r from-green-600 via-blue-600 to-purple-600 bg-clip-text text-transparent">
-              Interview Complete!
+          <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 tracking-tight">
+            Your Performance <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400">
+              Report & Insights
             </span>
           </h1>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Congratulations {candidateName}! Here's your detailed performance
-            report.
+          <p className="text-xl text-slate-400 max-w-2xl mx-auto">
+            Great job, {candidateName}! We've analyzed your responses to provide actionable feedback and help you ace your next interview.
           </p>
         </div>
 
-        {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-          {/* Interview Details Card */}
-          <div className="lg:col-span-1">
-            <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-xl p-8 border border-white/50 sticky top-8">
-              <div className="text-center mb-6">
-                <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-                  <Award className="w-8 h-8 text-white" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+          {/* Left Column: Profile & Stats (4 cols) */}
+          <div className="lg:col-span-4 space-y-6">
+            {/* Profile Card */}
+            <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700 p-6 shadow-xl">
+              <div className="flex items-center gap-4 mb-8">
+                <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+                  <User className="w-8 h-8 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                  Interview Summary
-                </h3>
+                <div>
+                  <h3 className="text-xl font-bold text-white">{candidateName}</h3>
+                  <p className="text-slate-400 text-sm">Candidate Profile</p>
+                </div>
               </div>
 
               <div className="space-y-4">
-                {/* Candidate Name */}
-                <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 border border-green-100">
-                  <div className="flex items-center gap-3 mb-2">
-                    <User className="w-5 h-5 text-green-600" />
-                    <span className="text-sm font-semibold text-gray-600">
-                      Candidate
-                    </span>
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-900/50 border border-slate-700/50">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400">
+                      <Briefcase className="w-5 h-5" />
+                    </div>
+                    <span className="text-slate-300">Role</span>
                   </div>
-                  <p className="text-lg font-bold text-gray-900 pl-8">
-                    {candidateName}
-                  </p>
+                  <span className="font-semibold text-white">{reportData.job_role}</span>
                 </div>
 
-                {/* Job Role */}
-                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-100">
-                  <div className="flex items-center gap-3 mb-2">
-                    <Target className="w-5 h-5 text-blue-600" />
-                    <span className="text-sm font-semibold text-gray-600">
-                      Job Role
-                    </span>
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-900/50 border border-slate-700/50">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400">
+                      <Clock className="w-5 h-5" />
+                    </div>
+                    <span className="text-slate-300">Experience</span>
                   </div>
-                  <p className="text-lg font-bold text-gray-900 pl-8">
-                    {reportData.job_role}
-                  </p>
+                  <span className="font-semibold text-white">{reportData.experience} Years</span>
                 </div>
 
-                {/* Experience Level */}
-                <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-4 border border-purple-100">
-                  <div className="flex items-center gap-3 mb-2">
-                    <TrendingUp className="w-5 h-5 text-purple-600" />
-                    <span className="text-sm font-semibold text-gray-600">
-                      Experience Level
-                    </span>
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-900/50 border border-slate-700/50">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-green-500/10 text-green-400">
+                      <Target className="w-5 h-5" />
+                    </div>
+                    <span className="text-slate-300">Status</span>
                   </div>
-                  <p className="text-lg font-bold text-gray-900 pl-8">
-                    {reportData.experience} years
-                  </p>
-                </div>
-
-                {/* Questions Completed */}
-                <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 border border-green-100">
-                  <div className="flex items-center gap-3 mb-2">
-                    <CheckCircle className="w-5 h-5 text-green-600" />
-                    <span className="text-sm font-semibold text-gray-600">
-                      Questions Answered
-                    </span>
-                  </div>
-                  <p className="text-lg font-bold text-gray-900 pl-8">
-                    5 / 5 Completed
-                  </p>
+                  <span className="font-semibold text-green-400">Completed</span>
                 </div>
               </div>
+            </div>
 
-              {/* Action Buttons */}
-              <div className="mt-8 space-y-3">
+            {/* Actions Card */}
+            <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700 p-6 shadow-xl">
+              <h3 className="text-lg font-bold text-white mb-4">What's Next?</h3>
+              <div className="space-y-3">
                 <button
                   onClick={() => navigate("/ai-interview")}
-                  className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 hover:shadow-lg transform hover:scale-105 transition-all duration-200"
+                  className="w-full bg-blue-600 hover:bg-blue-500 text-white px-4 py-3 rounded-xl font-semibold transition-all duration-200 flex items-center justify-center gap-2"
                 >
-                  <RefreshCw className="w-5 h-5" />
-                  Start New Interview
+                  <RefreshCw className="w-4 h-4" />
+                  New Interview
                 </button>
                 <button
                   onClick={() => navigate("/")}
-                  className="w-full bg-white text-gray-700 px-6 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-gray-50 border-2 border-gray-200 transition-all duration-200"
+                  className="w-full bg-slate-700 hover:bg-slate-600 text-white px-4 py-3 rounded-xl font-semibold transition-all duration-200 flex items-center justify-center gap-2"
                 >
-                  <Home className="w-5 h-5" />
-                  Back to Home
+                  <Home className="w-4 h-4" />
+                  Back Home
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Report Details */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Performance Highlights */}
+          {/* Right Column: Analysis & Insights (8 cols) */}
+          <div className="lg:col-span-8 space-y-6">
 
-            {/* Detailed Feedback */}
-            <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-xl p-8 border border-white/50">
-              <div className="bg-gradient-to-br from-blue-50/30 to-purple-50/30 rounded-2xl p-8 border border-blue-100">
-                <div className="text-gray-800 leading-relaxed whitespace-pre-wrap text-lg">
-                  {reportData.final_report ||
-                    "Your detailed performance report is being generated. This will include comprehensive feedback on your technical skills, communication abilities, and areas for improvement."}
+            {/* Executive Summary */}
+            <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700 p-8 shadow-xl">
+              <div className="flex items-center gap-3 mb-6">
+                <Sparkles className="w-6 h-6 text-yellow-400" />
+                <h3 className="text-2xl font-bold text-white">Executive Summary</h3>
+              </div>
+              <div className="prose prose-invert max-w-none">
+                <p className="text-slate-300 leading-relaxed text-lg whitespace-pre-wrap">
+                  {parsedReport.summary || reportData.final_report}
+                </p>
+              </div>
+            </div>
+
+            {/* Pros & Cons Grid */}
+            {(parsedReport.strengths.length > 0 || parsedReport.improvements.length > 0) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                {/* Strengths */}
+                <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700 p-6 shadow-xl relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-green-500/10 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110"></div>
+                  <div className="flex items-center gap-3 mb-6 relative z-10">
+                    <div className="p-2 bg-green-500/20 rounded-lg text-green-400">
+                      <Shield className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-white">Key Strengths</h3>
+                  </div>
+                  <ul className="space-y-4 relative z-10">
+                    {parsedReport.strengths.map((item, index) => (
+                      <li key={index} className="flex items-start gap-3">
+                        <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                        <span className="text-slate-300">{item}</span>
+                      </li>
+                    ))}
+                    {parsedReport.strengths.length === 0 && (
+                      <li className="text-slate-500 italic">No specific strengths highlighted in the summary.</li>
+                    )}
+                  </ul>
+                </div>
+
+                {/* Improvements */}
+                <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700 p-6 shadow-xl relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/10 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110"></div>
+                  <div className="flex items-center gap-3 mb-6 relative z-10">
+                    <div className="p-2 bg-orange-500/20 rounded-lg text-orange-400">
+                      <TrendingUp className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-white">Areas for Growth</h3>
+                  </div>
+                  <ul className="space-y-4 relative z-10">
+                    {parsedReport.improvements.map((item, index) => (
+                      <li key={index} className="flex items-start gap-3">
+                        <ArrowRight className="w-5 h-5 text-orange-400 flex-shrink-0 mt-0.5" />
+                        <span className="text-slate-300">{item}</span>
+                      </li>
+                    ))}
+                    {parsedReport.improvements.length === 0 && (
+                      <li className="text-slate-500 italic">No specific improvements highlighted in the summary.</li>
+                    )}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* Recommendations / Next Steps */}
+            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-3xl shadow-xl p-8 text-white relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+
+              <h3 className="text-2xl font-bold mb-6 flex items-center gap-3 relative z-10">
+                <Award className="w-7 h-7 text-yellow-300" />
+                Recommended Action Plan
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
+                <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:bg-white/20 transition-colors">
+                  <h4 className="font-semibold mb-2 flex items-center gap-2">
+                    <Brain className="w-4 h-4" />
+                    Technical Deep Dive
+                  </h4>
+                  <p className="text-blue-100 text-sm">Review the specific technical concepts where you hesitated. Focus on depth over breadth.</p>
+                </div>
+                <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:bg-white/20 transition-colors">
+                  <h4 className="font-semibold mb-2 flex items-center gap-2">
+                    <Zap className="w-4 h-4" />
+                    Mock Practice
+                  </h4>
+                  <p className="text-blue-100 text-sm">Take another mock interview focusing specifically on your identified weak areas.</p>
                 </div>
               </div>
             </div>
 
-            {/* Next Steps */}
-            <div className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 rounded-3xl shadow-xl p-8 text-white">
-              <h3 className="text-2xl font-bold mb-4 flex items-center gap-3">
-                <ArrowRight className="w-7 h-7" />
-                Recommended Next Steps
-              </h3>
-              <ul className="space-y-3">
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="w-6 h-6 flex-shrink-0 mt-0.5" />
-                  <span className="text-lg">
-                    Review the detailed feedback and identify key areas for
-                    improvement
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="w-6 h-6 flex-shrink-0 mt-0.5" />
-                  <span className="text-lg">
-                    Practice similar questions to strengthen your weak areas
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="w-6 h-6 flex-shrink-0 mt-0.5" />
-                  <span className="text-lg">
-                    Take another practice interview to track your progress
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle className="w-6 h-6 flex-shrink-0 mt-0.5" />
-                  <span className="text-lg">
-                    Share your achievements with your network
-                  </span>
-                </li>
-              </ul>
-            </div>
           </div>
-        </div>
-
-        {/* Footer Message */}
-        <div className="text-center mt-12 bg-white/80 backdrop-blur-sm rounded-2xl p-6 border border-white/50">
-          <p className="text-gray-600 text-lg">
-            Thank you for using our AI Interview platform! Keep practicing and
-            improving. 🚀
-          </p>
         </div>
       </div>
     </div>

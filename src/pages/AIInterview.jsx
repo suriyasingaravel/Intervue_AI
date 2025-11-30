@@ -12,6 +12,7 @@ import {
 
 const AIInterview = () => {
   const navigate = useNavigate();
+  const [showAlert, setShowAlert] = useState(false);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-100 py-8 sm:py-12 lg:py-16">
@@ -101,9 +102,9 @@ const AIInterview = () => {
                     <span className="text-sm font-bold">JS</span>
                   </div>
                   <div>
-                    <div className="font-medium">Suriya Singaravel</div>
+                    <div className="font-medium">Arvind Srinivasan</div>
                     <div className="text-sm opacity-90">
-                      Software Engineer at Google
+                      CEO of Perplexity
                     </div>
                   </div>
                 </div>
@@ -112,9 +113,9 @@ const AIInterview = () => {
                     <span className="text-sm font-bold">SM</span>
                   </div>
                   <div>
-                    <div className="font-medium">Sachin Tendulkar</div>
+                    <div className="font-medium">Elon Musk</div>
                     <div className="text-sm opacity-90">
-                      Product Manager at Amazon
+                      CEO of Tesla
                     </div>
                   </div>
                 </div>
@@ -148,6 +149,39 @@ const AIInterview = () => {
                   </p>
                 </div>
 
+                {/* Alert Message */}
+                {showAlert && (
+                  <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-sm">
+                    <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded shadow-lg animate-fade-in-down">
+                      <div className="flex">
+                        <div className="flex-shrink-0">
+                          <Sparkles className="h-5 w-5 text-yellow-400" />
+                        </div>
+                        <div className="ml-3">
+                          <p className="text-sm text-yellow-700">
+                            <span className="font-bold">Coming Soon!</span>
+                            <br />
+                            Skill-based interviews are currently under development. Stay tuned!
+                          </p>
+                        </div>
+                        <div className="ml-auto pl-3">
+                          <div className="-mx-1.5 -my-1.5">
+                            <button
+                              onClick={() => setShowAlert(false)}
+                              className="inline-flex rounded-md p-1.5 text-yellow-500 hover:bg-yellow-100 focus:outline-none"
+                            >
+                              <span className="sr-only">Dismiss</span>
+                              <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Selection Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Job-Based Interview Card */}
@@ -175,9 +209,16 @@ const AIInterview = () => {
 
                   {/* Skill-Based Interview Card */}
                   <div
-                    onClick={() => navigate("/skill-selection")}
-                    className="group cursor-pointer bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl p-6 border-2 border-purple-200 hover:border-purple-400 transition-all duration-300 hover:shadow-xl hover:scale-105"
+                    onClick={() => {
+                      setShowAlert(true);
+                      setTimeout(() => setShowAlert(false), 3000);
+                    }}
+                    className="group cursor-pointer bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl p-6 border-2 border-purple-200 hover:border-purple-400 transition-all duration-300 hover:shadow-xl hover:scale-105 relative overflow-hidden"
                   >
+                    {/* Coming Soon Badge */}
+                    <div className="absolute top-3 right-3 bg-purple-200 text-purple-800 text-xs font-bold px-2 py-1 rounded-full">
+                      Coming Soon
+                    </div>
                     <div className="flex items-center mb-4">
                       <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl flex items-center justify-center mr-4">
                         <Brain className="w-6 h-6 text-white" />

@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Briefcase,
   Clock,
+  Loader2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -39,6 +40,7 @@ const JobSelection = () => {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
@@ -49,15 +51,24 @@ const JobSelection = () => {
       ...prev,
       [name]: value,
     }));
+    if (error) setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!formData.role.trim() || !formData.experience) {
+      setError("Please select both a Job Role and Experience Level to proceed");
+      return;
+    }
+
+    setIsLoading(true);
+    setError("");
+
     console.log(formData);
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/sessions", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/sessions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -84,8 +95,8 @@ const JobSelection = () => {
       });
     } catch (error) {
       console.error("Error starting the job interview : ", error);
-      alert("Failed to start Interview: Please try again later");
-    } finally {
+      setError("Failed to start Interview. Please try again later.");
+      setIsLoading(false);
     }
   };
 
@@ -225,6 +236,24 @@ const JobSelection = () => {
                 </div>
 
                 <form className="space-y-8" onSubmit={handleSubmit}>
+                  {/* Error Alert */}
+                  {error && (
+                    <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg animate-fade-in">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0">
+                          <svg className="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                          </svg>
+                        </div>
+                        <div className="ml-3">
+                          <p className="text-sm text-red-700 font-medium">
+                            {error}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Role Input */}
                   <div className="space-y-4">
                     <label
@@ -264,12 +293,12 @@ const JobSelection = () => {
                               ...prev,
                               experience: option.value,
                             }));
+                            if (error) setError("");
                           }}
-                          className={`relative p-4 rounded-xl border-2 transition-all duration-300 text-center group ${
-                            formData.experience === option.value
-                              ? "border-blue-500 bg-gradient-to-br from-blue-50 to-purple-50 text-blue-700 shadow-xl transform scale-105"
-                              : "border-gray-200/50 hover:border-blue-300 hover:bg-gradient-to-br hover:from-gray-50 hover:to-blue-50 hover:shadow-lg hover:scale-105"
-                          }`}
+                          className={`relative p-4 rounded-xl border-2 transition-all duration-300 text-center group ${formData.experience === option.value
+                            ? "border-blue-500 bg-gradient-to-br from-blue-50 to-purple-50 text-blue-700 shadow-xl transform scale-105"
+                            : "border-gray-200/50 hover:border-blue-300 hover:bg-gradient-to-br hover:from-gray-50 hover:to-blue-50 hover:shadow-lg hover:scale-105"
+                            }`}
                         >
                           {/* Background gradient overlay */}
                           <div
@@ -293,14 +322,29 @@ const JobSelection = () => {
                   <div className="pt-4">
                     <button
                       type="submit"
-                      className="w-full bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white py-5 rounded-2xl font-bold text-lg transition-all duration-300 hover:shadow-2xl transform hover:-translate-y-2 hover:scale-[1.02] flex items-center justify-center gap-4 relative overflow-hidden group"
+                      disabled={isLoading}
+                      className={`w-full bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white py-5 rounded-2xl font-bold text-lg transition-all duration-300 hover:shadow-2xl transform hover:-translate-y-2 hover:scale-[1.02] flex items-center justify-center gap-4 relative overflow-hidden group ${isLoading ? "opacity-75 cursor-not-allowed" : ""
+                        }`}
                     >
                       {/* Button glow effect */}
                       <div className="absolute inset-0 bg-gradient-to-r from-blue-400 via-purple-400 to-indigo-400 blur-lg opacity-0 group-hover:opacity-50 transition-opacity duration-300"></div>
 
-                      <Brain className="w-6 h-6 relative z-10 group-hover:animate-bounce" />
-                      <span className="relative z-10">Start AI Interview</span>
-                      <ArrowRight className="w-6 h-6 relative z-10 group-hover:translate-x-1 transition-transform duration-300" />
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="w-6 h-6 animate-spin relative z-10" />
+                          <span className="relative z-10">
+                            Creating Session...
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Brain className="w-6 h-6 relative z-10 group-hover:animate-bounce" />
+                          <span className="relative z-10">
+                            Start AI Interview
+                          </span>
+                          <ArrowRight className="w-6 h-6 relative z-10 group-hover:translate-x-1 transition-transform duration-300" />
+                        </>
+                      )}
                     </button>
                   </div>
                 </form>

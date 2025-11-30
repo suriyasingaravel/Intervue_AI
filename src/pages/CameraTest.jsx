@@ -36,15 +36,14 @@ const CameraTest = () => {
     if (!sessionData) return;
 
     const playWelcomeMessage = async () => {
-      const welcomeMessage = `Welcome to your AI interview for the position of ${
-        sessionData.job_role || "your selected role"
-      }. Before we begin, please test your camera and microphone to ensure everything is working properly. Once you're ready, click the I'm Ready to Start button to begin your interview. Good luck!`;
+      const welcomeMessage = `Welcome to your AI interview for the position of ${sessionData.job_role || "your selected role"
+        }. Before we begin, please test your camera and microphone to ensure everything is working properly. Once you're ready, click the I'm Ready to Start button to begin your interview. Good luck!`;
 
       try {
         setIsPlayingAudio(true);
         setAudioError(null);
 
-        const response = await fetch("http://localhost:8000/tts", {
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/tts`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

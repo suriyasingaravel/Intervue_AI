@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Volume2, Mic, MicOff } from "lucide-react";
+import { Volume2, Mic, MicOff, Video, VideoOff } from "lucide-react";
+import Webcam from "react-webcam";
+import interviewer from "../assets/interviewer.png"
 
 /**
  * ========================================
@@ -40,6 +42,10 @@ const InterviewPage = () => {
   const mediaRecorderRef = useRef(null); // Reference to MediaRecorder
   const audioChunksRef = useRef([]); // Store recorded audio chunks
 
+  // Webcam reference and state
+  const webcamRef = useRef(null);
+  const [isCameraOn, setIsCameraOn] = useState(true);
+
   const navigate = useNavigate();
 
   // ========================================
@@ -71,7 +77,8 @@ const InterviewPage = () => {
         setAudioError(null);
 
         // STEP 1: Call backend TTS endpoint
-        const response = await fetch("http://localhost:8000/tts", {
+        // STEP 1: Call backend TTS endpoint
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/tts`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -231,7 +238,8 @@ const InterviewPage = () => {
       formData.append("audio", audioBlob, "recording.webm");
 
       // STEP 3: Send to STT endpoint
-      const response = await fetch("http://localhost:8000/stt", {
+      // STEP 3: Send to STT endpoint
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/stt`, {
         method: "POST",
         body: formData, // Don't set Content-Type, browser will set it with boundary
       });
@@ -248,9 +256,7 @@ const InterviewPage = () => {
       if (result.text) {
         setCurrentAnswer((prevAnswer) => {
           // If there's existing text, add a space before appending
-          return prevAnswer
-            ? `${prevAnswer} ${result.text}`
-            : result.text;
+          return prevAnswer ? `${prevAnswer} ${result.text}` : result.text;
         });
       }
     } catch (error) {
@@ -276,7 +282,7 @@ const InterviewPage = () => {
 
     try {
       const response = await fetch(
-        `http://localhost:8000/sessions/${sessionData.session_id}/answers`,
+        `${import.meta.env.VITE_API_URL}/sessions/${sessionData.session_id}/answers`,
         {
           method: "POST",
           headers: {
@@ -333,7 +339,7 @@ const InterviewPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-100 py-12 px-4 relative">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-slate-50 to-gray-100 py-8 px-4 relative flex items-center justify-center">
       {/* 
         ========================================
         🔊 HIDDEN AUDIO PLAYER
@@ -349,154 +355,197 @@ const InterviewPage = () => {
         Shows when user is recording or transcribing
       */}
       {isRecording && (
-        <div className="fixed top-4 right-4 z-50 bg-red-500 text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-3 animate-pulse">
-          <div className="w-3 h-3 bg-white rounded-full animate-ping"></div>
-          <Mic className="w-5 h-5" />
-          <span className="font-semibold">Recording in progress...</span>
+        <div className="fixed top-6 right-6 z-50 bg-red-500 text-white px-5 py-2.5 rounded-full shadow-xl flex items-center gap-2.5 animate-pulse">
+          <div className="w-2 h-2 bg-white rounded-full animate-ping"></div>
+          <span className="font-medium text-sm">Recording...</span>
         </div>
       )}
 
       {isTranscribing && (
-        <div className="fixed top-4 right-4 z-50 bg-blue-500 text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-3">
+        <div className="fixed top-6 right-6 z-50 bg-indigo-500 text-white px-5 py-2.5 rounded-full shadow-xl flex items-center gap-2.5">
           <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-          <span className="font-semibold">Transcribing audio...</span>
+          <span className="font-medium text-sm">Transcribing...</span>
         </div>
       )}
 
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-4xl md:text-5xl font-bold text-center text-gray-900 mb-8 mt-10">
-          <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            Interview Questions
-          </span>
-        </h1>
-
-        {sessionData && sessionData.questions && (
-          <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-8 border border-gray-200 space-y-6">
-            {/* 
-              ========================================
-              ❓ CURRENT QUESTION DISPLAY
-              ========================================
-            */}
-            <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-6 border border-blue-100">
-              <div className="flex items-start gap-4">
-                <div className="flex-shrink-0">
-                  <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold text-lg">
-                    {currentQuestionIndex + 1}
-                  </span>
-                </div>
+      {sessionData && sessionData.questions && (
+        <div className="w-full max-w-7xl relative z-10">
+          {/* 
+            ========================================
+            🎨 MAIN CONTAINER - Video Interview Style
+            ========================================
+          */}
+          <div className="bg-white rounded-2xl  overflow-hidden mt-10">
+            {/* Question Header */}
+            <div className="px-8 py-6 bg-white border-b border-gray-200">
+              <div className="flex items-center justify-between">
                 <div className="flex-1">
-                  <p className="text-xl text-gray-800 leading-relaxed">
+                  <span className="text-xs text-indigo-600 font-semibold uppercase tracking-wider">
+                    Question {currentQuestionIndex + 1} of{" "}
+                    {sessionData.questions.length}
+                  </span>
+                  <p className="text-xl text-gray-900 mt-2 font-normal leading-relaxed">
                     {sessionData.questions[currentQuestionIndex]}
                   </p>
-
-                  {/* Audio Status Message (below question) */}
-
-
-                  {/* Error Message */}
                   {audioError && (
-                    <div className="mt-3 text-red-600 text-sm font-medium">
-                      ⚠️ {audioError}
+                    <div className="mt-3 text-red-600 text-sm font-medium bg-red-50 px-3 py-2 rounded-lg inline-block">
+                      {audioError}
                     </div>
                   )}
                 </div>
               </div>
             </div>
 
-            {/* 
-              ========================================
-              ✍️ ANSWER INPUT WITH VOICE RECORDING
-              ========================================
-            */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <label className="block text-sm font-semibold text-gray-700">
-                  Your Answer:
-                </label>
+            {/* Video Panels Section */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-0 bg-gray-50">
+              {/* AI Interviewer Video Panel */}
+              <div className="relative bg-gradient-to-br from-indigo-50 to-blue-50 aspect-[4/3] flex items-center justify-center border-r border-gray-200">
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-80 h-80 rounded-full overflow-hidden shadow-2xl ring-4 ring-indigo-200">
+                    <img
+                      src={interviewer}
+                      alt="AI Interviewer"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                </div>
+                {/* Video Label */}
+                <div className="absolute bottom-6 left-6 bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-lg">
+                  <div className="w-2 h-2 bg-white rounded-full"></div>
+                  <span className="font-medium text-sm">AI Interviewer</span>
+                </div>
+                {/* Speaking Indicator */}
+                {isPlayingAudio && (
+                  <div className="absolute top-6 right-6 bg-emerald-500 text-white px-3 py-2 rounded-lg flex items-center gap-2 animate-pulse shadow-lg">
+                    <div className="w-2 h-2 bg-white rounded-full animate-ping"></div>
+                    <span className="text-xs font-semibold">Speaking</span>
+                  </div>
+                )}
+              </div>
 
-                {/* Voice Recording Button */}
+              {/* Interviewee Video Panel */}
+              <div className="relative bg-gradient-to-br from-purple-50 to-pink-50 aspect-[4/3] flex flex-col items-center justify-center gap-6">
+                {/* Webcam Video in Circle */}
+                <div className="w-80 h-80 rounded-full overflow-hidden shadow-2xl ring-4 ring-purple-200 flex items-center justify-center bg-gradient-to-br from-purple-600 to-indigo-700">
+                  {isCameraOn ? (
+                    <Webcam
+                      ref={webcamRef}
+                      audio={false}
+                      className="w-full h-full object-cover"
+                      mirrored={true}
+                      screenshotFormat="image/jpeg"
+                    />
+                  ) : (
+                    <VideoOff className="w-24 h-24 text-white" />
+                  )}
+                </div>
+
+                {/* Camera Toggle Button */}
+                <button
+                  onClick={() => setIsCameraOn(!isCameraOn)}
+                  className={`p-3.5 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-xl z-10 ${isCameraOn
+                    ? "bg-white hover:bg-gray-50 text-gray-900 border-2 border-gray-200"
+                    : "bg-red-500 hover:bg-red-600 text-white"
+                    }`}
+                  title={isCameraOn ? "Turn off camera" : "Turn on camera"}
+                >
+                  {isCameraOn ? (
+                    <Video className="w-5 h-5" />
+                  ) : (
+                    <VideoOff className="w-5 h-5" />
+                  )}
+                </button>
+
+                {/* Video Label */}
+                <div className="absolute bottom-6 left-6 bg-purple-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-lg z-10">
+                  <div className="w-2 h-2 bg-white rounded-full"></div>
+                  <span className="font-medium text-sm">You</span>
+                </div>
+                {/* Recording Indicator */}
+                {isRecording && (
+                  <div className="absolute top-6 right-6 bg-red-500 text-white px-3 py-2 rounded-lg flex items-center gap-2 animate-pulse z-10 shadow-lg">
+                    <div className="w-2 h-2 bg-white rounded-full animate-ping"></div>
+                    <span className="text-xs font-semibold">Recording</span>
+                  </div>
+                )}
+                {/* Transcribing Indicator */}
+                {isTranscribing && (
+                  <div className="absolute top-6 right-6 bg-indigo-500 text-white px-3 py-2 rounded-lg flex items-center gap-2 z-10 shadow-lg">
+                    <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <span className="text-xs font-semibold">Transcribing</span>
+                  </div>
+                )}
+                {/* Recording Error */}
+                {recordingError && (
+                  <div className="absolute top-6 left-6 right-6 bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium text-center z-10 shadow-lg">
+                    {recordingError}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Bottom Control Panel */}
+            <div className="px-8 py-6 bg-white border-t border-gray-200">
+              <div className="flex items-center gap-4">
+                {/* Recording Button */}
                 <button
                   onClick={isRecording ? stopRecording : startRecording}
                   disabled={isSubmitting || isTranscribing}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all duration-200 ${isRecording
-                      ? "bg-red-500 text-white hover:bg-red-600 animate-pulse"
-                      : "bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:shadow-lg"
-                    } disabled:opacity-50 disabled:cursor-not-allowed`}
-                  title={isRecording ? "Click to stop recording" : "Click to start recording"}
+                  className={`p-4 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-md ${isRecording
+                    ? "bg-red-500 hover:bg-red-600 animate-pulse"
+                    : "bg-indigo-600 hover:bg-indigo-700"
+                    } disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none`}
+                  title={isRecording ? "Stop Recording" : "Start Recording"}
                 >
                   {isRecording ? (
+                    <MicOff className="w-6 h-6 text-white" />
+                  ) : (
+                    <Mic className="w-6 h-6 text-white" />
+                  )}
+                </button>
+
+                {/* Text Input */}
+                <div className="flex-1">
+                  <input
+                    type="text"
+                    onChange={(e) => setCurrentAnswer(e.target.value)}
+                    value={currentAnswer}
+                    disabled={isSubmitting || isRecording}
+                    className="w-full px-6 py-3.5 bg-gray-50 rounded-full border border-gray-300 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-gray-900 placeholder:text-gray-400"
+                    placeholder="Type your answer here or use voice recording..."
+                  />
+                </div>
+
+                {/* Next Button */}
+                <button
+                  onClick={handleNextQuestion}
+                  disabled={isSubmitting || !currentAnswer.trim()}
+                  className="px-8 py-3.5 bg-indigo-600 text-white rounded-full font-semibold text-base transition-all duration-300 hover:bg-indigo-700 hover:shadow-md transform hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center gap-2 shadow-md"
+                >
+                  {isSubmitting ? (
                     <>
-                      <MicOff className="w-5 h-5" />
-                      <span>Stop Recording</span>
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      <span>Submitting...</span>
+                    </>
+                  ) : currentQuestionIndex ===
+                    sessionData.questions.length - 1 ? (
+                    <>
+                      <span>Finish Interview</span>
                     </>
                   ) : (
                     <>
-                      <Mic className="w-5 h-5" />
-                      <span>Record Answer</span>
+                      <span>Next Question</span>
                     </>
                   )}
                 </button>
               </div>
-
-              {/* Transcribing Indicator */}
-              {isTranscribing && (
-                <div className="mb-3 flex items-center gap-2 text-blue-600 text-sm font-medium bg-blue-50 px-4 py-2 rounded-lg">
-                  <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                  <span>Transcribing your voice...</span>
-                </div>
-              )}
-
-              {/* Recording Error */}
-              {recordingError && (
-                <div className="mb-3 text-red-600 text-sm font-medium bg-red-50 px-4 py-2 rounded-lg">
-                  ⚠️ {recordingError}
-                </div>
-              )}
-
-              {/* Textarea */}
-              <textarea
-                onChange={(e) => setCurrentAnswer(e.target.value)}
-                value={currentAnswer}
-                disabled={isSubmitting || isRecording}
-                className="w-full h-40 px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all duration-200 resize-none disabled:opacity-50 disabled:cursor-not-allowed"
-                placeholder="Type your answer here... OR click 'Record Answer' to speak your response!"
-              />
-
-              {/* Helper Text */}
-              <p className="mt-2 text-xs text-gray-500">
-                💡 Tip: You can type, record voice, or combine both! Voice will be added to your text.
-              </p>
-            </div>
-
-            {/* 
-              ========================================
-              🚀 NAVIGATION BUTTON
-              ========================================
-              Submits answer and moves to next question or finishes interview
-            */}
-            <div className="flex justify-end pt-4">
-              <button
-                onClick={handleNextQuestion}
-                disabled={isSubmitting || !currentAnswer.trim()}
-                className="px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold transition-all duration-200 hover:shadow-lg transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center gap-2"
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Submitting...</span>
-                  </>
-                ) : currentQuestionIndex ===
-                  sessionData.questions.length - 1 ? (
-                  "Submit & Finish"
-                ) : (
-                  "Submit & Next"
-                )}
-              </button>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };
 
 export default InterviewPage;
+
